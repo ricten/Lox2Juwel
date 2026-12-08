@@ -24,7 +24,7 @@ Lox2Juwel bindet die **Juwel HeliaLux SmartControl** (Aquarienlicht, Firmware 2.
 **Installation**
 
 1. ZIP in der Plugin-Verwaltung installieren: `https://github.com/ricten/Lox2Juwel/releases/latest/download/lox2juwel.zip`
-2. Im Plugin unter Einstellungen Name und IP der SmartControl eintragen, speichern.
+2. Im Plugin unter Einstellungen Name und IP der SmartControl eintragen, Schalter „Aktiv“ einschalten, speichern.
 3. Im MQTT Gateway das Abo `juwel/#` eintragen (Gateway V1 über die Abo-Datei des Plugins, **Gateway V2 von Hand**; der Reiter MQTT zeigt es).
 4. Befehle bei Bedarf im Plugin freigeben. Virtueller Ausgang: `/dev/udp/<LoxBerry-IP>/11884`, Befehl z. B. `publish juwel/befehl/aquarium/helligkeit <v>`.
 

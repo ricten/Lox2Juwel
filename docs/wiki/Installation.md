@@ -14,7 +14,7 @@ Ergebnis: `lox2juwel-<version>.zip` und ein gleiches `lox2juwel.zip` ohne Versio
 
 1. LoxBerry-Oberfläche → **Plugin-Verwaltung** → **Plugin installieren**.
 2. ZIP hochladen und installieren. Vorher prüft die Installation, ob PHP 7.4 oder neuer mit curl da ist; sonst bricht sie mit einer Meldung im Installationslog ab. Die Installation startet den Dienst.
-3. Plugin **Lox2Juwel** öffnen, Reiter **Einstellungen**: Name (z. B. `aquarium`) und Adresse der SmartControl eintragen, **Speichern** (siehe [Konfiguration](Konfiguration.md)). Die Adresse steht in der Juwel-App bzw. im Router.
+3. Plugin **Lox2Juwel** öffnen, Reiter **Einstellungen**: Name (z. B. `aquarium`) und Adresse der SmartControl eintragen, Schalter **Aktiv** einschalten (leere Zeilen sind ab Werk aus), **Speichern** (siehe [Konfiguration](Konfiguration.md)). Die Adresse steht in der Juwel-App bzw. im Router.
 4. Im **MQTT Gateway** das Abo `juwel/#` eintragen: Beim Gateway V1 macht das die Abo-Datei des Plugins, beim **Gateway V2** muss es von Hand unter „Abonnements“ stehen. Der Reiter **MQTT** zeigt, ob es steht.
 5. Reiter **Test** → **Selbstprüfung**: liest jede SmartControl einmal (nur lesend).
 6. Nach kurzer Zeit erscheinen die Werte im Reiter **Aquarium** und unter `juwel/<gerät>/…` (siehe [MQTT-Topics](MQTT-Topics.md)).
