@@ -5,7 +5,7 @@
 ^ Autor | Rico Tengler |
 ^ Logo | {{:plugins:lox2juwel:lox2juwel.png?64|Lox2Juwel}} |
 ^ Status | BETA |
-^ Version | 0.1.1 |
+^ Version | 0.1.2 |
 ^ Min. LB Version | 4.0.0.0 |
 ^ Release Download | https://github.com/ricten/Lox2Juwel/releases/latest/download/lox2juwel.zip |
 ^ Pre-Release Download | - |
@@ -161,5 +161,6 @@ Weitere Hinweise: [[https://github.com/ricten/Lox2Juwel/blob/main/docs/wiki/Fehl
 ===== 8. Changelog =====
 
 ^ Version ^ Änderung ^
+| 0.1.2 | Leere Zeilen der Einstellungen sind nicht mehr ab Werk aktiv; „Jetzt abfragen“ wartet auf die Abfrage und zeigt danach die Werte, Neuladen der Seite nach Speichern oder Abfragen sendet das Formular nicht noch einmal |
 | 0.1.1 | **Behoben:** Lichtbefehle machten die Lampe dunkel (Zustandsabfrage ohne Kanalwerte bei laufender manueller Steuerung). Lichtbefehle gelten erst als ausgeführt, wenn die Lampe die Zielwerte zeigt. Alle Befehle an einer echten SmartControl geprüft |
 | 0.1.0 | Erste Version (Beta): bis zu vier SmartControls lokal per HTTP, Kanäle, Profil und Wochenplan per MQTT, Befehle für Licht und Wochenplan (ab Werk gesperrt, mit Quittung), PHP-Prüfung bei Installation und Update, Weboberfläche im LoxBerry Design System |

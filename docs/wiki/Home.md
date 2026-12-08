@@ -4,7 +4,7 @@
 
 **Lox2Juwel** ist ein LoxBerry-Plugin für die **Juwel HeliaLux SmartControl** (Aquarienlicht, Firmware 2.x). Es liest das Licht im eigenen Netz (ohne Cloud, ohne Anmeldung), veröffentlicht den Zustand an den MQTT-Broker des LoxBerry und nimmt Befehle aus Loxone an. Über das LoxBerry-MQTT-Gateway gelangen die Werte als virtuelle Eingänge in den Loxone Miniserver.
 
-> **Stand: Beta (0.1.1).** Lesen und alle Befehle sind an einer echten SmartControl (Firmware 2.2.2, Lampe mit 4 Kanälen) geprüft. **Version 0.1.1 oder neuer verwenden:** In 0.1.0 machten die Lichtbefehle die Lampe dunkel. Lampen mit 2 Kanälen und andere Firmware sind nach dem Protokoll umgesetzt, aber ungetestet. Rückmeldungen sind willkommen.
+> **Stand: Beta (0.1.2).** Lesen und alle Befehle sind an einer echten SmartControl (Firmware 2.2.2, Lampe mit 4 Kanälen) geprüft. **Version 0.1.1 oder neuer verwenden:** In 0.1.0 machten die Lichtbefehle die Lampe dunkel. Lampen mit 2 Kanälen und andere Firmware sind nach dem Protokoll umgesetzt, aber ungetestet. Rückmeldungen sind willkommen.
 
 ## Was kann das Plugin?
 

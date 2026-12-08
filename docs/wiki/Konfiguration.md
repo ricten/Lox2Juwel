@@ -6,7 +6,7 @@ Reiter der Plugin-Oberfläche: **Einstellungen · MQTT · Einbindung in Loxone �
 
 | Einstellung | Standard | Beschreibung |
 |---|---|---|
-| SmartControls (bis zu 4 Zeilen) | leer | je Zeile: **aktiv**, **Name** im Topic (nur a–z, 0–9, _ und -, nicht „befehl“ oder „status“), **Adresse** (IP oder Hostname, ohne `http://`). Eine leere Zeile wird nicht gespeichert |
+| SmartControls (bis zu 4 Zeilen) | leer | je Zeile: **aktiv**, **Name** im Topic (nur a–z, 0–9, _ und -, nicht „befehl“ oder „status“), **Adresse** (IP oder Hostname, ohne `http://`). Eine leere Zeile wird nicht gespeichert; leere Zeilen sind ab Werk nicht aktiv, für eine neue SmartControl den Schalter **aktiv** einschalten |
 | Abfragen alle … Sekunden | 10 | 5–300. Profile, Wochenplan und Firmware liest das Plugin nur alle 5 Minuten und nach Befehlen |
 | Licht steuern freigeben | aus | erlaubt `licht`, `helligkeit`, Kanäle, `farbe`, `tageszeit`, `automatik` |
 | Wochenplan ändern freigeben | aus | erlaubt `profil` und `plan_montag` … `plan_sonntag` |
@@ -31,9 +31,9 @@ Mit eigenem Broker erreichen die Werte den Miniserver nur, wenn das MQTT-Gateway
 
 | Seite | Wirkung |
 |---|---|
-| Aquarium | je SmartControl: erreichbar, Stand, Typ, Firmware, Hardware; Profil, Betrieb (Profil, manuelle Steuerung, Tageszeit), Uhrzeit, Helligkeit je Kanal als Balken, Wochenplan (heute hervorgehoben) und die Namen der acht Profile. „Jetzt abfragen“ stößt eine Abfrage an |
+| Aquarium | je SmartControl: erreichbar, Stand, Typ, Firmware, Hardware; Profil, Betrieb (Profil, manuelle Steuerung, Tageszeit), Uhrzeit, Helligkeit je Kanal als Balken, Wochenplan (heute hervorgehoben) und die Namen der acht Profile. „Jetzt abfragen“ stößt eine Abfrage an, wartet bis zu 8 s auf das Ergebnis und zeigt dann die neuen Werte |
 | Test → Selbstprüfung | Einstellungen, PHP und curl, je aktiver SmartControl eine echte Abfrage (nur lesend), Broker, Gateway-Abo, Dienst |
-| Test → Jetzt abfragen (Dienst) | Wie „Jetzt abfragen“ unter Aquarium |
+| Test → Jetzt abfragen (Dienst) | Wie „Jetzt abfragen“ unter Aquarium, danach zeigt die Seite den Reiter Aquarium |
 | Test → Dienst neu starten | Beendet und startet den Dienst |
 | Logdateien | Die letzten Zeilen der Logdatei |
 
