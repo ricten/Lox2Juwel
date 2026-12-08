@@ -231,7 +231,8 @@ final class JuwelProtokoll
     public static function text($s): string
     {
         $s = trim((string)preg_replace('/\s+/u', ' ', (string)preg_replace('/[\x00-\x1F\x7F]/', ' ', (string)$s)));
-        return function_exists('mb_substr') ? mb_substr($s, 0, 40, 'UTF-8') : substr($s, 0, 40);
+        // zeichengenau kuerzen ohne mbstring (ein Umlaut wird nie mitten im Zeichen abgeschnitten)
+        return preg_match('/^.{0,40}/us', $s, $m) ? $m[0] : '';
     }
 
     /** Minuten als HH:MM (Feldformat des Geraets). */

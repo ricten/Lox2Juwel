@@ -127,7 +127,9 @@ check('stat: wahr bei true, "true", 1; Wolken; kein JSON = null', [JuwelProtokol
     JuwelProtokoll::stat('{"S":{"ttime":"x"}}')['ttime'], JuwelProtokoll::stat('<html>'), JuwelProtokoll::stat('{"A":1}')], [true, true, true, '01:00', null, null]);
 check('variablen: Texte mit Semikolon und Anfuehrungszeichen, Unsinn wird uebersprungen', JuwelProtokoll::variablen("a='x;y';b=\"sag \\\"hi\\\"\";kaputt;c=[\"p;q\",'r'];d=-4;e=true;f=alert(1);g=2"),
     ['a' => 'x;y', 'b' => 'sag "hi"', 'c' => ['p;q', 'r'], 'd' => -4, 'e' => true, 'g' => 2]);
-check('text: Steuerzeichen, Leerraum, Laenge', [JuwelProtokoll::text("  A\tB\nC  "), mb_strlen(JuwelProtokoll::text(str_repeat('x', 100)))], ['A B C', 40]);
+check('text: Steuerzeichen, Leerraum, Laenge', [JuwelProtokoll::text("  A\tB\nC  "), strlen(JuwelProtokoll::text(str_repeat('x', 100)))], ['A B C', 40]);
+check('text: kuerzt zeichengenau (Umlaut nie halb, ohne mbstring)', [JuwelProtokoll::text(str_repeat('ä', 50)), JuwelProtokoll::text('x' . str_repeat('ü', 45))],
+    [str_repeat('ä', 40), 'x' . str_repeat('ü', 39)]);
 check('hhmm und minuten', [JuwelProtokoll::hhmm(0), JuwelProtokoll::hhmm(60), JuwelProtokoll::hhmm(1439), JuwelProtokoll::hhmm(5000), JuwelProtokoll::minuten('08:30'), JuwelProtokoll::minuten('8:05'), JuwelProtokoll::minuten('510'),
     JuwelProtokoll::minuten('24:00'), JuwelProtokoll::minuten('12:60'), JuwelProtokoll::minuten('1440'), JuwelProtokoll::minuten('x')], ['00:00', '01:00', '23:59', '23:59', 510, 485, 510, null, null, null, null]);
 check('userKoerper: wie die Weboberflaeche der SmartControl (Kanaele nur bei cswi)', [JuwelProtokoll::userKoerper(14, 1391, false, '01:00', true, '02:30', 0, [80, 60, 40, 20]), JuwelProtokoll::userKoerper(12, 510, true, '01:00', false, '01:00', 1, [1, 2, 3, 4])],
