@@ -34,10 +34,10 @@ Alle Schreibanfragen sind `POST` mit `Content-Type: application/x-www-form-urlen
 
 - **Lesen** im Takt (Standard 10 s, 5–300 s), eine Anfrage nach der anderen mit 0,2 s Pause. Nach einem Fehlschlag Wiederholung nach dem Intervall, dann mit wachsendem Abstand bis 60 s. `online` = 0 erst nach zwei Fehlschlägen in Folge (oder wenn das Gerät noch nie geantwortet hat).
 - **Lichtbefehle** (`licht`, `helligkeit`, `weiss`, `blau`, `gruen`, `rot`, `farbe`):
-  - Ist die manuelle Steuerung aus, startet `action=14` mit `cswi=true`, der Dauer aus den Einstellungen und den Zielwerten.
-  - Läuft sie schon, setzt `action=10` mit Werten nur die Kanäle; die Dauer startet dann nicht neu.
-  - Ausgangswerte für Einzelkanäle sind das, was die Lampe gerade zeigt.
-  - Erfolg = `cswi` nach dem Neulesen an.
+  - Ist die manuelle Steuerung aus, startet `action=14` mit `cswi=true` und der Dauer aus den Einstellungen; danach setzt immer `action=10` mit den Zielwerten die Kanäle (siehe Befehlstest unten).
+  - Läuft sie schon, nur `action=10` mit Werten; die Dauer startet dann nicht neu.
+  - Ausgangswerte für Einzelkanäle sind das, was die Lampe gerade zeigt (`statusvars.js`).
+  - Erfolg = `csimact` an und `brightness` gleich den Zielwerten.
 - **`tageszeit`:** Ist die Simulation aus, startet sie `action=12` mit `tswi=true`, `ch5` = Minute und `ttime` = Dauer. Läuft sie schon, verschiebt `action=11` nur die Minute. Erfolg = `tswi` an und `stime` = Minute.
 - **`automatik`:** `action=14 cswi=false` bzw. `action=12 tswi=false`. Erfolg = beide aus.
 - **`profil`, `plan_<tag>`:** Wochenplan frisch lesen, ändern und mit den unveränderten Profilnamen zurückschreiben. Erfolg = neu gelesener Plan gleich dem Ziel. Ist nichts zu ändern, wird nicht geschrieben.
@@ -57,11 +57,27 @@ Alle Schreibanfragen sind `POST` mit `Content-Type: application/x-www-form-urlen
 
 Dazu `juwel/status/ok|zaehler|ts`. Befehle: `juwel/befehl/<gerät>/<befehl>`, Quittung unter `…/quittung`.
 
+## Befehlstest am echten Gerät (2026-12-08, Firmware 2.2.2, 4 Kanäle)
+
+Mit Ricos Freigabe über den Dienst und MQTT geprüft, danach Licht und Wochenplan zurückgestellt.
+
+Befund zu `POST /stat` (mit einem eigenen Messlauf bestätigt):
+- `action=14` mit `cswi=true` schaltet die manuelle Steuerung ein, **übernimmt die mitgeschickten Kanalwerte aber nicht**: die Lampe zeigt weiter das Profil.
+- Bei laufender manueller Steuerung setzt `action=10&ch1=…` die Kanäle sofort. **`action=10` ohne Kanalwerte setzt alle Kanäle auf 0** (Lampe dunkel). Die Weboberfläche schickt deshalb immer ihre Reglerwerte mit.
+- Die Antwort auf `POST /stat` zeigt unter `C.ch` den Stand **vor** der Anfrage; was die Lampe zeigt, steht zuverlässig in `statusvars.js` (`brightness`).
+- `action=14` mit `cswi=false` kehrt sofort zum Profil zurück.
+
+Version 0.1.0 hatte das noch falsch (Lampe wurde dunkel, Quittung trotzdem `ausgefuehrt`); seit 0.1.1:
+- Lichtbefehl: ist die manuelle Steuerung aus, erst `action=14` (Einschalten mit der Dauer), dann immer `action=10` mit den Zielwerten.
+- Zustandsabfrage `action=10` bei laufender manueller Steuerung nur mit den Werten, die die Lampe gerade zeigt (aus `statusvars.js`), sonst ohne Werte.
+- Erfolg = `csimact` an und `brightness` gleich den Zielwerten (bis zu dreimal im Abstand von 0,3 s nachgelesen).
+
+Geprüft und in 2–3 s quittiert: `helligkeit`, `weiss`, `blau`, `gruen`, `rot`, `farbe`, `licht` 0/1, `tageszeit`, `automatik`, `plan_<tag>`, `profil` (alle Tage). Ungültige Werte (`weiss 101`) werden ohne Senden abgelehnt. Keine IP oder MAC in Log, MQTT oder `status.json`.
+
 ## Offen (am echten Gerät noch nicht geprüft)
 
-- **Alle Schreibwege.** Sie sind aus dem JavaScript des Geräts abgeleitet und gegen die Fake-SmartControl getestet, aber noch nie an Ricos Gerät ausgeführt (nur mit seinem Go).
 - Ob `action=14` bei schon laufender Steuerung die Dauer neu startet. Das Plugin sendet dann bewusst nur `action=10`.
-- Ob das Gerät die Kanäle weich überblendet. Das Plugin prüft deshalb nur `cswi` und schreibt Abweichungen der Kanäle ins Debug-Log.
+- Ob die manuelle Steuerung nach Ablauf der Dauer wirklich von selbst zum Profil zurückkehrt (abgewartet wurde das nicht).
 - Antwort von `POST /week.html` (vermutlich die Seite selbst). Das Plugin prüft durch Neulesen von `wpvars.js`.
 - Lampen mit 2 Kanälen (`lamp='2Ch'`) und andere Firmware als 2.2.2.
 - Bekannte Eigenheit laut Home-Assistant-Projekt: Ist die Juwel-Oberfläche im Browser offen, sendet sie jede Sekunde ihre eigenen Reglerwerte und überschreibt damit Befehle.

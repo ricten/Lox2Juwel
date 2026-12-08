@@ -136,10 +136,30 @@ final class JuwelGeraet
         return true;
     }
 
-    /** POST /stat action=10: Zustand der Simulationen (so fragt die Weboberflaeche der SmartControl jede Sekunde). */
-    private function statAbfragen(): ?array
+    /** statusvars.js neu lesen (nur der Zustand, ohne Details und ohne die Online-Buchfuehrung von abfragen()). */
+    private function statusLesen(): ?array
     {
-        [$ok, $body] = $this->anfrage('/stat', 'action=10');
+        [$ok, $body] = $this->anfrage('/statusvars.js');
+        $st = $ok ? JuwelProtokoll::status(JuwelProtokoll::variablen($body)) : null;
+        if ($st !== null) {
+            $this->status = $st;
+        }
+        return $st;
+    }
+
+    /**
+     * POST /stat action=10: Zustand der Simulationen (so fragt die Weboberflaeche der SmartControl jede Sekunde).
+     * Laeuft die manuelle Steuerung, gehen wie bei der Weboberflaeche die Kanalwerte mit, die die Lampe gerade zeigt:
+     * ein action=10 ohne Werte setzt dann alle Kanaele auf 0 (am echten Geraet geprueft, 2026-12-08).
+     * $neuLesen = statusvars.js vorher neu lesen (sonst gilt der Zustand der letzten Abfrage).
+     */
+    private function statAbfragen(bool $neuLesen): ?array
+    {
+        $st = $neuLesen ? $this->statusLesen() : $this->status;
+        if ($st === null) {
+            return null;
+        }
+        [$ok, $body] = $this->anfrage('/stat', $st['manuell'] ? JuwelProtokoll::kanalKoerper($st['helligkeit']) : 'action=10');
         $s = $ok ? JuwelProtokoll::stat($body) : null;
         if ($s !== null) {
             $this->stat = $s;
@@ -163,7 +183,7 @@ final class JuwelGeraet
 
     private function lichtBefehl(string $befehl, string $wert, array $cfg): string
     {
-        $st = $this->statAbfragen();
+        $st = $this->statAbfragen(false);
         if ($st === null) {
             return 'abgelehnt: Die SmartControl liefert keinen Zustand (POST /stat)';
         }
@@ -178,7 +198,7 @@ final class JuwelGeraet
             if (!$ok) {
                 return 'abgelehnt: ' . $f;
             }
-            $neu = $this->statAbfragen();
+            $neu = $this->statAbfragen(true);
             return $neu !== null && $neu['tswi'] && $neu['stime'] === $min ? 'ausgefuehrt' : 'abgelehnt: Die SmartControl hat die Tageszeit nicht übernommen';
         }
         if ($befehl === 'automatik') {
@@ -194,34 +214,41 @@ final class JuwelGeraet
                     return 'abgelehnt: ' . $f;
                 }
             }
-            $neu = $this->statAbfragen();
+            $neu = $this->statAbfragen(true);
             return $neu !== null && !$neu['cswi'] && !$neu['tswi'] ? 'ausgefuehrt' : 'abgelehnt: Die SmartControl ist nicht zum Profil zurückgekehrt';
         }
         $i = array_search($befehl, JuwelConfig::KANAELE, true);
         if ($i !== false && $i >= $n) {
             return 'abgelehnt: Die Lampe hat nur ' . $n . ' Kanäle (' . implode(', ', array_slice(array_values(JuwelConfig::KANAL_TEXT), 0, $n)) . ')';
         }
-        // Ausgangswerte: bei laufender manueller Steuerung deren Werte, sonst was das Profil gerade zeigt
-        $aktuell = $st['cswi'] && count($st['kanaele']) >= $n ? array_slice($st['kanaele'], 0, $n) : $this->status['helligkeit'];
+        // Ausgangswerte: was die Lampe gerade zeigt (statusvars.js; die Antwort auf action=10 zeigt den Stand vor der Anfrage)
+        $aktuell = array_slice($this->status['helligkeit'], 0, $n);
         $ziel = JuwelBefehle::ziel($befehl, $wert, $aktuell, $cfg['ein']);
-        if ($st['cswi']) {
-            $k = JuwelProtokoll::kanalKoerper($ziel);
-        } else {
-            $k = JuwelProtokoll::userKoerper(14, $st['stime'], false, $st['ttime'], true, $dauer, $pw, $ziel);
+        if (!$st['cswi']) {
+            // Einschalten (action=14) uebernimmt die Kanalwerte nicht, die Lampe zeigt weiter das Profil (am echten Geraet geprueft);
+            // die Werte setzt danach action=10 wie bei der Weboberflaeche
+            [$ok, , $f] = $this->anfrage('/stat', JuwelProtokoll::userKoerper(14, $st['stime'], false, $st['ttime'], true, $dauer, $pw, $ziel));
+            if (!$ok) {
+                return 'abgelehnt: ' . $f;
+            }
         }
-        [$ok, , $f] = $this->anfrage('/stat', $k);
+        [$ok, , $f] = $this->anfrage('/stat', JuwelProtokoll::kanalKoerper($ziel));
         if (!$ok) {
             return 'abgelehnt: ' . $f;
         }
-        $neu = $this->statAbfragen();
-        if ($neu === null || !$neu['cswi']) {
+        // Erfolg = manuelle Steuerung an und die Lampe zeigt die Zielwerte (statusvars.js, kurz nachlesen)
+        $neu = null;
+        for ($i = 0; $i < 3; $i++) {
+            usleep(300000);
+            $neu = $this->statusLesen();
+            if ($neu !== null && $neu['manuell'] && array_slice($neu['helligkeit'], 0, $n) === $ziel) {
+                return 'ausgefuehrt';
+            }
+        }
+        if ($neu === null || !$neu['manuell']) {
             return 'abgelehnt: Die SmartControl hat die manuelle Steuerung nicht eingeschaltet';
         }
-        if (array_slice($neu['kanaele'], 0, $n) !== $ziel) {
-            // das Geraet blendet eventuell weich über; kein Fehler, aber im Log sichtbar
-            $this->log->debug($this->name . ': Kanäle nach dem Befehl ' . implode(',', $neu['kanaele']) . ', Ziel ' . implode(',', $ziel));
-        }
-        return 'ausgefuehrt';
+        return 'abgelehnt: Die Lampe zeigt ' . implode(', ', array_slice($neu['helligkeit'], 0, $n)) . ' % statt ' . implode(', ', $ziel) . ' %';
     }
 
     private function planBefehl(string $befehl, string $wert): string

@@ -2,6 +2,15 @@
 
 Alle Änderungen am Plugin. Versionen nach Schema MAJOR.MINOR.PATCH (Bugfix → PATCH, Funktion → MINOR, umbenannte Topics → MAJOR).
 
+## [0.1.1] - 2026-12-08
+
+### Behoben
+- **Lichtbefehle machten die Lampe dunkel.** Beim Einschalten der manuellen Steuerung übernimmt die SmartControl die mitgeschickten Kanalwerte nicht, und eine Zustandsabfrage (`action=10`) ohne Kanalwerte setzt bei laufender manueller Steuerung alle Kanäle auf 0. Das Plugin setzt die Werte jetzt wie die Weboberfläche des Geräts mit `action=10` samt Kanalwerten und fragt bei laufender Steuerung nie mehr ohne Werte ab.
+- Ein Lichtbefehl gilt erst als `ausgefuehrt`, wenn die Lampe die Zielwerte tatsächlich zeigt (bisher genügte, dass die manuelle Steuerung an war); sonst `abgelehnt: Die Lampe zeigt … statt …`.
+
+### Geändert
+- Alle Befehle an einer echten SmartControl geprüft (Licht, Kanäle, Farbe, Tageszeit, Automatik, Profil, Wochenplan), Befund in SPEZIFIKATION.md. Die nachgebaute SmartControl der Tests verhält sich jetzt wie das echte Gerät.
+
 ## [0.1.0] - 2026-12-07
 
 ### Neu

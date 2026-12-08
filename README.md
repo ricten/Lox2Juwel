@@ -4,7 +4,7 @@ LoxBerry-Plugin für die **Juwel HeliaLux SmartControl**: Aquarienlicht lesen un
 
 <img src="docs/logo/lox2juwel.png" width="160" alt="Lox2Juwel">
 
-**Version 0.1.0 (Beta).** Lesen am echten Gerät geprüft (Firmware 2.2.2, 4 Kanäle); die Befehle sind nach der Weboberfläche der SmartControl gebaut und gegen eine nachgebaute SmartControl getestet, am echten Gerät aber noch ungeprüft.
+**Version 0.1.1 (Beta).** Lesen und alle Befehle am echten Gerät geprüft (Firmware 2.2.2, 4 Kanäle), siehe [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
 ## Was es kann
 

@@ -311,6 +311,8 @@ if ($curlOk) {
         waitFor(function () use ($has) {
             return $has('juwel/aquarium/manuell', '1') && $has('juwel/aquarium/weiss', '80') && $has('juwel/aquarium/rot', '20');
         }, 8)], [true, true, true]);
+    check('licht 1: Werte danach mit action=10 gesetzt (action=14 uebernimmt sie am echten Geraet nicht)',
+        (bool)preg_match("/cswi=true[^\n]*\nPOST \/stat\taction=10&ch1=80&ch2=60&ch3=40&ch4=20\t/", $glog()), true);
     @unlink($dir . "/geraet_$gePort.log");
     $inject("juwel/befehl/aquarium/blau\t5\n");
     check('blau 5 bei laufender Steuerung: nur Kanaele setzen (action=10 mit Werten), uebrige Kanaele bleiben', [waitFor(function () use ($q) {
@@ -330,6 +332,7 @@ if ($curlOk) {
     check('licht 0: alle Kanaele 0, licht 0, manuell bleibt 1', waitFor(function () use ($has, $mlog) {
         return $has('juwel/aquarium/licht', '0') && $has('juwel/aquarium/helligkeit_max', '0') && substr_count($mlog(), "juwel/befehl/aquarium/licht/quittung\tausgefuehrt") >= 2;
     }, 10), true);
+    check('bei laufender manueller Steuerung nie action=10 ohne Werte (machte die Lampe am echten Geraet dunkel)', [str_contains($glog(), "POST /stat\taction=10&ch1="), str_contains($glog(), "POST /stat\taction=10\t")], [true, false]);
     @unlink($dir . "/geraet_$gePort.log");
     $inject("juwel/befehl/aquarium/tageszeit\t08:30\n");
     check('tageszeit 08:30: Simulation der Tageszeit (action=12, ch5=510, Dauer 01:30), beendet die manuelle Steuerung', [waitFor(function () use ($q) {

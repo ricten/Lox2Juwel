@@ -128,14 +128,14 @@ while (true) {
         antwort($c, '200 OK', 'application/javascript', "debugMode=0;updSer='';lang=0;wlan=1;info=['HeliaLux SmartControl','V1.1C','V2.2.2','192.0.2.17','02:00:00:00:00:01'];");
     } elseif ($methode === 'POST' && $pfad === '/stat') {
         $a = (int)($f['action'] ?? 0);
-        $kan = [];
-        for ($i = 1; $i <= $n; $i++) {
-            if (isset($f['ch' . $i])) {
-                $kan[] = max(0, min(100, (int)$f['ch' . $i]));
+        // wie am echten Geraet (2026-12-08 gemessen): bei laufender manueller Steuerung setzt action=10 die Kanaele, fehlende Werte als 0
+        // (action=10 ohne Werte macht die Lampe dunkel); die Antwort zeigt den Stand VOR der Anfrage
+        $vorher = $hell;
+        if ($a === 10 && $cswi) {
+            $manuell = [];
+            for ($i = 1; $i <= 4; $i++) {
+                $manuell[] = $i <= $n && isset($f['ch' . $i]) ? max(0, min(100, (int)$f['ch' . $i])) : 0;
             }
-        }
-        if ($a === 10 && $cswi && count($kan) === $n) {
-            $manuell = array_pad($kan, 4, 0);
         } elseif ($a === 11 && $tswi) {
             $stime = (int)$f['ch5'];
         } elseif ($a === 12) {
@@ -149,18 +149,16 @@ while (true) {
             }
         } elseif ($a === 14 || $a === 15) {
             $neu = ($f['cswi'] ?? '') === 'true' && !$cswiIgnorieren;
-            if ($neu) {
+            if ($neu && !$cswi) {
+                // Einschalten uebernimmt die mitgeschickten Kanalwerte NICHT: die Lampe zeigt weiter, was sie gerade zeigt
                 $tswi = false;
                 $ctime = (string)$f['ctime'];
-                if (count($kan) === $n) {
-                    $manuell = array_pad($kan, 4, 0);
-                }
+                $manuell = array_pad(array_slice($hell, 0, $n), 4, 0);
             }
             $cswi = $neu;
         }
-        $hell = $cswi ? $manuell : ($tswi ? [$stime % 101, 5, 5, 5] : $profilWerte);
         $j = ['A' => ['action' => (string)$a], 'S' => ['dtime' => (string)((int)date('G') * 60 + (int)date('i')), 'stime' => $stime, 'cINT' => 0, 'cMOT' => 0,
-            'tswi' => $tswi ? true : '', 'cswi' => $cswi ? true : '', 'ttime' => $ttime, 'ctime' => $ctime], 'C' => ['no' => $n, 'ch' => array_slice($hell, 0, $n)]];
+            'tswi' => $tswi ? true : '', 'cswi' => $cswi ? true : '', 'ttime' => $ttime, 'ctime' => $ctime], 'C' => ['no' => $n, 'ch' => array_slice($vorher, 0, $n)]];
         antwort($c, '200 OK', 'application/json', json_encode($j));
     } elseif ($methode === 'POST' && $pfad === '/week.html') {
         if (($f['key'] ?? '') === 'BU' && !$wocheIgnorieren) {
