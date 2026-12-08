@@ -1,0 +1,165 @@
+====== Lox2Juwel ======
+
+===== Plugin-Daten =====
+
+^ Autor | Rico Tengler |
+^ Logo | {{:plugins:lox2juwel:lox2juwel.png?64|Lox2Juwel}} |
+^ Status | BETA |
+^ Version | 0.1.1 |
+^ Min. LB Version | 4.0.0.0 |
+^ Release Download | https://github.com/ricten/Lox2Juwel/releases/latest/download/lox2juwel.zip |
+^ Pre-Release Download | - |
+^ Quellcode | [[https://github.com/ricten/Lox2Juwel|github.com/ricten/Lox2Juwel]] (MIT-Lizenz) |
+^ Beschreibung | Bindet die Juwel HeliaLux SmartControl (Aquarienlicht, Firmware 2.x) lokal an den Loxone Miniserver an: Helligkeit je Kanal, Profil, Wochenplan per MQTT, dazu Befehle aus Loxone (Licht schalten und dimmen, Farbe, Tageszeit, Profil, Wochenplan), ab Werk gesperrt und mit Quittung. Ohne Cloud und ohne Anmeldung. |
+^ Sprachen | DE |
+^ Diskussion | - |
+
+----
+
+===== 1. Überblick =====
+
+**Lox2Juwel** fragt die **Juwel HeliaLux SmartControl** im eigenen Netz per HTTP ab (wie ihre eigene Weboberfläche) und stellt den Zustand als **MQTT-Topics** auf dem MQTT-Broker des LoxBerry bereit. Das LoxBerry-MQTT-Gateway macht daraus **virtuelle Eingänge** für den Miniserver. In der Gegenrichtung nimmt das Plugin **Befehle** aus Loxone an.
+
+  SmartControl (WLAN)  <->  Lox2Juwel (LoxBerry)  ->  MQTT-Broker  ->  MQTT-Gateway  ->  Miniserver
+
+**Stand: Beta.** Lesen und alle Befehle sind an einer echten SmartControl (Firmware 2.2.2, Lampe mit 4 Kanälen) geprüft. **Version 0.1.1 oder neuer verwenden:** In 0.1.0 machten die Lichtbefehle die Lampe dunkel. Lampen mit 2 Kanälen und andere Firmware sind nach dem Protokoll umgesetzt, aber ungetestet. Das Plugin ist nicht von Juwel. Rückmeldungen sind ausdrücklich erwünscht.
+
+Eigenschaften:
+
+  * Bis zu **vier SmartControls**, Abfrage alle 5 bis 300 Sekunden (Standard 10), eine Anfrage nach der anderen (das WLAN-Modul ist schnell überlastet)
+  * **Lesen:** Helligkeit je Kanal (Weiß, Blau, Grün, Rot), hellster Kanal, Licht an/aus, aktives Profil (Nummer und Name), manuelle Steuerung bzw. Simulation der Tageszeit aktiv, Uhrzeit der SmartControl, Wochenplan je Tag, Firmware
+  * **Befehle aus Loxone** (ab Werk gesperrt, zwei Freigaben, mit Quittung): Licht (''licht'', ''helligkeit'', ''weiss'', ''blau'', ''gruen'', ''rot'', ''farbe'', ''tageszeit'', ''automatik'') und Wochenplan (''profil'', ''plan_montag'' … ''plan_sonntag'')
+  * Veröffentlicht nur **Änderungen** (alle 5 Minuten alle Werte)
+  * MQTT-Broker des LoxBerry **oder eigener Broker**
+  * Lebenszeichen (''juwel/status/ok'', ''zaehler'', ''ts''), Autostart, Watchdog, Healthcheck
+  * IP und MAC der SmartControl werden nie geloggt oder per MQTT gesendet
+
+===== 2. Installation =====
+
+**Voraussetzung:** LoxBerry 4.0 mit **PHP 7.4 oder neuer** mit curl (Debian 11, 12 und 13 bringen PHP 7.4 bis 8.4 mit). Die Installation prüft das und bricht sonst mit einem Hinweis im Installationslog ab. Die SmartControl muss im WLAN des Hauses hängen (nicht im eigenen Access-Point-Modus); am besten im Router eine feste IP vergeben.
+
+  - ZIP von der Release-Seite herunterladen oder im LoxBerry-Shop installieren.
+  - LoxBerry → **Plugin-Verwaltung** → **Plugin installieren**. Die Installation startet den Dienst.
+  - Plugin **Lox2Juwel** öffnen, Reiter **Einstellungen**: Name (z. B. ''aquarium'') und Adresse der SmartControl eintragen, speichern.
+  - Im **MQTT Gateway** das Abo ''juwel/#'' eintragen (siehe 5.1). Der Reiter **MQTT** zeigt, ob es steht.
+  - Reiter **Test** → **Selbstprüfung** (liest jede SmartControl einmal). Die Werte erscheinen im Reiter **Aquarium** und unter ''juwel/<gerät>/*''.
+
+==== 2.1 Update ====
+
+Als Update installieren. Die Konfiguration bleibt erhalten; neue Einstellungen ergänzt das Plugin automatisch mit Standardwerten.
+
+**Automatische Updates:** Lox2Juwel ist für die Update-Funktion der Plugin-Verwaltung vorbereitet (''release.cfg'' im GitHub-Repository). Die Einstellung (//Aus//, //Benachrichtigen//, //Releases//) lässt sich in der Plugin-Verwaltung ändern.
+
+**Immer das neueste Release:** [[https://github.com/ricten/Lox2Juwel/releases/latest/download/lox2juwel.zip|lox2juwel.zip]] (ZIP ohne Version im Dateinamen, zeigt immer auf die aktuelle Version).
+
+==== 2.2 Deinstallation ====
+
+Plugin entfernen. Dienst und RAM-Daten werden gelöscht.
+
+===== 3. Konfiguration (LoxBerry) =====
+
+Reiter: **Einstellungen · MQTT · Einbindung in Loxone · Aquarium · Test · Logdateien**. Änderungen wirken ohne Neustart; jeder Reiter speichert nur seine eigenen Einstellungen.
+
+==== 3.1 Einstellungen ====
+
+^ Einstellung ^ Standard ^ Beschreibung ^
+| SmartControls (bis zu 4) | leer | je Zeile: aktiv, Name im Topic (nur a–z, 0–9, _ und -, nicht „befehl“ oder „status“), Adresse (IP oder Hostname) |
+| Abfragen alle … Sekunden | 10 | 5–300 |
+| Licht steuern freigeben | aus | erlaubt ''licht'', ''helligkeit'', Kanäle, ''farbe'', ''tageszeit'', ''automatik'' |
+| Wochenplan ändern freigeben | aus | erlaubt ''profil'' und ''plan_montag'' … ''plan_sonntag'' |
+| Dauer der manuellen Steuerung und der Tageszeit | 60 min | 1–1439; danach kehrt die SmartControl von selbst zum Profil zurück |
+| Ein-Werte | je Kanal 100 % | Helligkeit je Kanal für ''licht 1''; ''helligkeit'' skaliert sie anteilig |
+
+==== 3.2 MQTT-Broker (Reiter MQTT) ====
+
+Oben zeigt ein farbiges Feld das **Gateway-Abo** (grün ab einem passenden Abo, rot nur ohne Abo).
+
+^ Einstellung ^ Standard ^ Beschreibung ^
+| Eigenen MQTT-Broker verwenden | aus | Aus: Broker des LoxBerry (Zugangsdaten verwaltet LoxBerry) |
+| Host/IP, Port | - / 1883 | Eigener Broker (ohne TLS) |
+| Benutzer, Passwort | leer | Optional; das Passwort wird nie angezeigt oder geloggt |
+
+==== 3.3 Aquarium, Test und Logdateien ====
+
+^ Seite ^ Wirkung ^
+| Aquarium | je SmartControl Profil, Betrieb (Profil, manuell, Tageszeit), Uhrzeit, Helligkeit je Kanal als Balken, Wochenplan (heute hervorgehoben) und Profilnamen; „Jetzt abfragen“ |
+| Test → Selbstprüfung | Einstellungen, PHP und curl, je SmartControl eine echte Abfrage (nur lesend), Broker, Gateway-Abo, Dienst |
+| Test → Dienst neu starten | Beendet und startet den Dienst |
+| Logdateien | Die letzten Zeilen der Logdatei |
+
+Der Loglevel wird in der LoxBerry-Plugin-Verwaltung eingestellt.
+
+===== 4. MQTT-Topics (Referenz) =====
+
+Schema ''juwel/<gerät>/<wert>'', Zahlen mit Punkt ohne Einheit, Zustände 0/1, nicht retained. Die vollständige Liste steht im [[https://github.com/ricten/Lox2Juwel/blob/main/docs/wiki/MQTT-Topics.md|Repository]] und im Plugin im Reiter //Einbindung in Loxone//.
+
+^ Topic ^ Bedeutung ^
+| ''…/online'' | 1 = SmartControl antwortet (0 erst nach zwei Fehlschlägen in Folge) |
+| ''…/weiss'', ''…/blau'', ''…/gruen'', ''…/rot'' | Helligkeit je Kanal 0–100 % (was die Lampe gerade zeigt) |
+| ''…/helligkeit_max'', ''…/licht'' | hellster Kanal; 1 = mindestens ein Kanal über 0 |
+| ''…/profil_nr'', ''…/profil'' | aktives Profil 1–8 und sein Name |
+| ''…/manuell'', ''…/tageszeit_aktiv'' | 1 = manuelle Steuerung bzw. Simulation der Tageszeit läuft |
+| ''…/uhrzeit_min'' | Uhrzeit der SmartControl in Minuten seit Mitternacht (bei Tageszeit-Simulation die simulierte) |
+| ''…/plan_montag'' … ''…/plan_sonntag'' | Profil 1–8 des Wochentags laut Wochenplan |
+| ''…/firmware'' | Firmware der SmartControl |
+| ''juwel/status/ok'' | 1 = alle SmartControls erreichbar und Einstellungen vollständig; der Broker setzt 0, wenn der Dienst abbricht |
+| ''juwel/status/zaehler'' | Lebenszeichen 0–999, zählt alle 10 s |
+| ''juwel/status/ts'' | Zeitstempel des letzten Lebenszeichens |
+| ''juwel/befehl/<gerät>/<befehl>'' | Eingang für Befehle (siehe 5.3), Quittung unter ''…/quittung'' |
+
+===== 5. Miniserver Anbindung =====
+
+==== 5.1 MQTT-Gateway ====
+
+Das Abonnement ''juwel/#'' trägt das Plugin nur beim **Gateway V1** selbst ein. Das **Gateway V2** liest die Abo-Datei von Plugins nicht: Dort ''juwel/#'' **von Hand** im MQTT Gateway unter Abonnements eintragen (das Plugin prüft es im Reiter MQTT). ''juwel/status/ok'' und ''juwel/status/zaehler'' im Gateway auf **No Cache** stellen.
+
+==== 5.2 Virtuelle Eingänge ====
+
+Das Gateway ersetzt ''/'' durch ''_'': ''juwel/aquarium/weiss'' wird zu ''juwel_aquarium_weiss''. Die Tabelle aller Eingänge zeigt das Plugin im Reiter //Einbindung in Loxone//. ''…_profil'' und ''…_firmware'' als **virtuelle Texteingänge** anlegen.
+
+==== 5.3 Befehle ====
+
+Ab Werk gesperrt, im Reiter //Einstellungen// freizugeben (Licht und Wochenplan getrennt). Virtueller Ausgang: Adresse ''/dev/udp/<LoxBerry-IP>/<UDP-Port>'' (Standard 11884, steht im Plugin im Reiter „Einbindung in Loxone“), Befehl bei EIN ''publish juwel/befehl/<gerät>/<befehl> <wert>'' (ohne HTTP-Header/Body).
+
+^ Befehl ^ Wert ^ Wirkung ^
+| ''licht'' | 0 / 1 | Licht ein (mit den Ein-Werten) oder aus |
+| ''helligkeit'' | 0–100 | Helligkeit in %, Ein-Werte anteilig |
+| ''weiss'', ''blau'', ''gruen'', ''rot'' | 0–100 | einzelner Kanal; die übrigen bleiben, wie die Lampe sie gerade zeigt |
+| ''farbe'' | ''w,b,g,r'' | alle Kanäle auf einmal in %, z. B. ''80,60,40,20'' |
+| ''tageszeit'' | HH:MM oder 0–1439 | Licht des Profils zu dieser Uhrzeit zeigen (Simulation der Tageszeit) |
+| ''automatik'' | 1 | zurück zum Profil (beendet manuelle Steuerung und Tageszeit) |
+| ''profil'' | 1–8 | Profil für alle Wochentage (ändert den Wochenplan im Gerät) |
+| ''plan_montag'' … ''plan_sonntag'' | 1–8 | Profil für diesen Wochentag (ändert den Wochenplan im Gerät) |
+
+Lichtbefehle schalten die SmartControl in die manuelle Steuerung für die eingestellte Dauer; danach kehrt sie von selbst zum Profil zurück, ''automatik'' sofort.
+
+**Quittung:** Unter ''juwel/befehl/<gerät>/<befehl>/quittung'' meldet das Plugin zuerst ''angenommen'' und dann ''ausgefuehrt'' (erst wenn die Lampe die Zielwerte zeigt bzw. der Wochenplan stimmt) oder ''abgelehnt: <Grund>''. Je SmartControl wartet höchstens ein Licht- und ein Wochenplan-Befehl; ein neuerer ersetzt einen noch wartenden (gut für Dimmer).
+
+===== 6. Tipps & Tricks =====
+
+  * Die **Juwel-Weboberfläche im Browser nicht offen lassen**: Sie sendet jede Sekunde ihre eigenen Reglerwerte und überschreibt damit Befehle.
+  * Einen Dimmer in Loxone auf ''helligkeit'' legen; schnelle Änderungen ersetzen sich gegenseitig, es geht nur der letzte Wert an die SmartControl.
+  * Für „Licht aus, bis ich es wieder einschalte“ eine lange Dauer einstellen; ''automatik'' gibt das Licht wieder ans Profil.
+  * ''juwel_status_zaehler'' im Miniserver überwachen: bleibt er stehen, läuft der Dienst nicht mehr.
+
+===== 7. FAQ / Troubleshooting =====
+
+^ Symptom ^ Ursache / Lösung ^
+| Installation bricht ab: „Dieses Plugin braucht PHP 7.4 oder neuer …“ | Auf dem LoxBerry läuft ein älteres PHP oder curl fehlt. Debian-Upgrade siehe [[https://wiki.loxberry.de/installation_von_loxberry/upgrade_distribution/start|Anleitung im LoxBerry-Wiki]] |
+| „Zeitüberschreitung: die SmartControl antwortet nicht“ | SmartControl ohne Strom, nicht im WLAN oder die Adresse stimmt nicht |
+| „Verbindung zur SmartControl nicht möglich (Adresse prüfen)“ | An der Adresse antwortet kein Gerät auf Port 80 |
+| „Unbekannte Antwort der SmartControl (statusvars.js)“ | An der Adresse ist keine HeliaLux SmartControl mit Firmware 2.x |
+| Licht wurde dunkel nach einem Lichtbefehl | Fehler in Version 0.1.0; auf 0.1.1 oder neuer aktualisieren |
+| Befehl: „abgelehnt: Befehle für das Licht sind gesperrt“ | Im Reiter Einstellungen freigeben |
+| Befehl: „abgelehnt: Die Lampe zeigt … statt …“ | Die Lampe hat die Werte nicht übernommen; ist die Juwel-Oberfläche im Browser offen? |
+| Befehl: „abgelehnt: Die Lampe hat nur 2 Kanäle“ | ''gruen'' und ''rot'' gibt es nur bei Lampen mit 4 Kanälen |
+| Keine Werte in Loxone, aber in MQTT | Gateway V2: Abo ''juwel/#'' von Hand eintragen |
+| In ''start-error.log'' steht einmal „log_db_queryid: Could not find database entry“ | Harmlos: Beim allerersten Start kennt die LoxBerry-Logbibliothek die neue Logdatei noch nicht |
+
+Weitere Hinweise: [[https://github.com/ricten/Lox2Juwel/blob/main/docs/wiki/Fehlersuche.md|Fehlersuche im Repository]].
+
+===== 8. Changelog =====
+
+^ Version ^ Änderung ^
+| 0.1.1 | **Behoben:** Lichtbefehle machten die Lampe dunkel (Zustandsabfrage ohne Kanalwerte bei laufender manueller Steuerung). Lichtbefehle gelten erst als ausgeführt, wenn die Lampe die Zielwerte zeigt. Alle Befehle an einer echten SmartControl geprüft |
+| 0.1.0 | Erste Version (Beta): bis zu vier SmartControls lokal per HTTP, Kanäle, Profil und Wochenplan per MQTT, Befehle für Licht und Wochenplan (ab Werk gesperrt, mit Quittung), PHP-Prüfung bei Installation und Update, Weboberfläche im LoxBerry Design System |

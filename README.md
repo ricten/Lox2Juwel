@@ -51,6 +51,7 @@ Die vollständige Liste steht im Plugin unter „Einbindung in Loxone“. Den vi
 - `php tests/run.php` (Unit, Ende-zu-Ende mit Fake-SmartControl und Fake-Broker, Healthcheck, Oberfläche, Build), `bash tests/test_phpcheck.sh`.
 - `bash build.sh` baut `lox2juwel-<version>.zip` und `lox2juwel.zip`.
 - Protokoll und Befunde: [SPEZIFIKATION.md](SPEZIFIKATION.md), Regeln: [CLAUDE.md](CLAUDE.md).
+- Ausführliche Doku: [docs/wiki](docs/wiki/Home.md) (Installation, Konfiguration, Topics, Loxone, Fehlersuche), Text fürs LoxBerry-Wiki in [docs/loxberry-wiki](docs/loxberry-wiki/), Forenbeitrag in [docs/forum](docs/forum/loxforum_beitrag.md).
 
 Nicht von Juwel. „Juwel“ und „HeliaLux“ sind Marken ihrer Inhaber.
 

@@ -10,6 +10,7 @@ Alle Änderungen am Plugin. Versionen nach Schema MAJOR.MINOR.PATCH (Bugfix → 
 
 ### Geändert
 - Alle Befehle an einer echten SmartControl geprüft (Licht, Kanäle, Farbe, Tageszeit, Automatik, Profil, Wochenplan), Befund in SPEZIFIKATION.md. Die nachgebaute SmartControl der Tests verhält sich jetzt wie das echte Gerät.
+- Doku ergänzt: Wiki-Seiten (`docs/wiki`), Text fürs LoxBerry-Wiki und Forenbeitrag.
 
 ## [0.1.0] - 2026-12-07
 
